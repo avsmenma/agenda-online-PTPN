@@ -131,7 +131,7 @@
   /* Grid layout untuk kartu di layar lipat/tablet/desktop */
   #bagianDaftarTable.mode-cards-active .mob-cards {
     display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)) !important;
     gap: 14px !important;
     margin-bottom: 16px;
   }
