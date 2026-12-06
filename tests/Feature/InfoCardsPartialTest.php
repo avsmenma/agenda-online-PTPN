@@ -51,7 +51,8 @@ class InfoCardsPartialTest extends TestCase
         // Kartu aktif dapat kelas sorotan; hanya satu kartu aktif.
         $this->assertSame(1, substr_count($html, 'wd-card--active'));
         // Kartu X pakai warna default; kartu Y override hijau.
-        $this->assertStringContainsString('color:#1a2340', $html);
+        // The default is inherited from CSS; only explicit overrides use inline color.
+        $this->assertStringContainsString('<div class="wd-card-value">42</div>', $html);
         $this->assertStringContainsString('color:#10b981', $html);
     }
 
