@@ -123,24 +123,17 @@ class FilterVendorSubKriteriaBagianTest extends TestCase
             'dibayar_kepada' => 'PT Milik Bagian Lain',
         ]);
 
-        $html = $this->actingAs($this->userBagian())
+        $response = $this->actingAs($this->userBagian())
             ->get('/bagian/documents')
-            ->assertOk()
-            ->getContent();
+            ->assertOk();
 
-        // Ambil semua nilai opsi dropdown vendor.
-        $posisiSelect = strpos($html, 'name="vendor"');
-        $this->assertNotFalse($posisiSelect);
-        $akhirSelect = strpos($html, '</select>', $posisiSelect);
-        $badanSelect = substr($html, $posisiSelect, $akhirSelect - $posisiSelect);
-
-        preg_match_all('/<option value="([^"]+)"/', $badanSelect, $cocok);
-        $opsi = $cocok[1];
+        // The searchable combobox receives its options as view data, not <option> tags.
+        $opsi = $response->viewData('vendorList')->all();
 
         $this->assertNotEmpty($opsi, 'Dropdown vendor tidak punya satu pun opsi.');
 
         foreach ($opsi as $vendor) {
-            $nilai = html_entity_decode($vendor, ENT_QUOTES);
+            $nilai = $vendor;
 
             $hasil = $this->actingAs($this->userBagian())
                 ->get('/bagian/documents?vendor=' . urlencode($nilai))
