@@ -3992,7 +3992,7 @@
   <div id="globalNotificationContainer"></div>
 
   <footer>
-    &copy; 2025 Agenda Online - All Rights Reserved
+    &copy; {{ date('Y') }} Agenda Online - All Rights Reserved
   </footer>
   </div>
 
