@@ -1,0 +1,75 @@
+/* Scoped to the Bagian monitoring page; shared financial-role tables are unaffected. */
+body.bagian-layout .bagian-documents-page { padding-bottom: 8px !important; }
+body.bagian-layout footer { margin-top: 8px; padding: 12px 16px 20px; font-size: 12px; }
+body.bagian-layout .content { min-height: calc(100dvh - 140px); }
+.bagian-documents-page { --bagian-border: #dbe3ed; --bagian-text: #334155; --bagian-surface: #fff; }
+.dark .bagian-documents-page { --bagian-border: #475569; --bagian-text: #e2e8f0; --bagian-surface: #1e293b; }
+#bagianDaftarTable { scroll-margin-top: 100px; }
+#bagianDaftarTable .data-table td { padding: 10px 12px; }
+#bagianDaftarTable .data-table .col-dibayar_kepada,
+#bagianDaftarTable .data-table .col-uraian_spp { text-align: left; }
+#bagianDaftarTable .data-table .col-nilai_rupiah { text-align: right; font-variant-numeric: tabular-nums; }
+.bagian-description { width: 300px; max-width: 100%; }
+.bagian-description summary { cursor: pointer; list-style: none; }
+.bagian-description summary::-webkit-details-marker { display: none; }
+.bagian-description summary > span:first-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; }
+.bagian-description .bagian-description-hint { display: block; color: #0d3b6e; font-size: 12px; margin-top: 4px; }
+.dark .bagian-description .bagian-description-hint { color: #7dd3fc; }
+.bagian-description[open] summary > span:first-child { display: none; }
+.bagian-description p { margin: 8px 0 0; overflow-wrap: anywhere; }
+.bagian-control, .bagian-page-jump input { border: 1px solid var(--bagian-border); background: var(--bagian-surface); color: var(--bagian-text); border-radius: 8px; min-height: 44px; padding: 8px 12px; font-size: 14px; }
+.bagian-control { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap; }
+a.bagian-control:hover, button.bagian-control:hover { background: #edf3fa; color: #0d3b6e; border-color: #94a3b8; }
+.dark a.bagian-control:hover, .dark button.bagian-control:hover { background: #334155; color: #fff; }
+.bagian-control[aria-disabled="true"] { opacity: .45; cursor: default; }
+.bagian-documents-page :is(a, button, input, select, summary):focus-visible { outline: 3px solid #3295d3; outline-offset: 3px; }
+.bagian-page-size { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--bagian-text); }
+.bagian-pagination { border-top: 1px solid var(--bagian-border); padding: 16px 0 0; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--bagian-text); font-size: 13px; }
+.bagian-pagination-summary { margin: 0; font-variant-numeric: tabular-nums; }
+.bagian-pagination-controls, .bagian-page-jump { display: flex; align-items: center; gap: 8px; }
+.bagian-page-jump input { width: 70px; text-align: center; appearance: textfield; }
+.bagian-page-jump input::-webkit-inner-spin-button { appearance: none; }
+.bagian-page-total { white-space: nowrap; }
+.bagian-page-error { width: 100%; color: #b91c1c; margin: 0; }
+.dark .bagian-page-error { color: #fca5a5; }
+.bagian-filter-summary { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; font-size: 13px; color: var(--bagian-text); }
+.bagian-filter-summary a { color: #0d3b6e; }
+.dark .bagian-filter-summary a { color: #7dd3fc; }
+.bagian-mobile-tools { display: none; }
+body.bagian-layout .wd-card-label, body.bagian-layout .wd-card-sub { color: #64748b; }
+@media (max-width: 768px) {
+  body.bagian-layout .bagian-documents-page .wd-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  body.bagian-layout .bagian-documents-page .wd-card { padding: 12px; border-radius: 10px; }
+  body.bagian-layout .bagian-documents-page .wd-card-icon { display: none; }
+  body.bagian-layout .bagian-documents-page .wd-card-label { padding: 0; font-size: 10px; margin-bottom: 8px; }
+  body.bagian-layout .bagian-documents-page .wd-card-value { padding: 0; font-size: 18px; white-space: normal; overflow-wrap: anywhere; }
+  body.bagian-layout .bagian-documents-page .wd-card-sub { font-size: 10px; }
+  body.bagian-layout .bagian-documents-page .wd-card:last-child .wd-card-value { font-size: 15px; }
+  .bagian-mobile-tools { display: flex; gap: 8px; margin-bottom: 12px; }
+  .bagian-mobile-search { display: flex; min-width: 0; flex: 1; border: 1px solid var(--bagian-border); border-radius: 8px; background: var(--bagian-surface); }
+  .bagian-mobile-search input { width: 100%; min-width: 0; border: 0; border-radius: 8px; padding: 10px; background: transparent; color: var(--bagian-text); font-size: 16px; }
+  .bagian-mobile-search button { flex: 0 0 44px; border: 0; background: transparent; color: var(--bagian-text); }
+  body.bagian-layout .bagian-documents-page .filter-fab { display: none !important; }
+  body.bagian-layout .bagian-documents-page .search-box { bottom: max(12px, env(safe-area-inset-bottom)); max-height: 80dvh; }
+  body.bagian-layout .bagian-documents-page .filter-pop__tutup { width: 44px; height: 44px; }
+  #bagianDaftarTable .bagian-table-top-toolbar { gap: 10px; }
+  .bagian-page-size { gap: 8px; flex: 1; }
+  .bagian-page-size label { font-size: 12px; }
+  .bagian-pagination { justify-content: center; padding-top: 12px; }
+  .bagian-pagination-controls { width: 100%; justify-content: space-between; gap: 4px; }
+  .bagian-pagination-controls > .bagian-control { padding: 8px; font-size: 12px; }
+  .bagian-page-label, .bagian-page-jump button { display: none; }
+  .bagian-page-jump { gap: 4px; }
+  .bagian-page-jump input { width: 44px; padding: 8px 2px; font-size: 16px; }
+  body.bagian-layout .bagian-documents-page .mob-card { padding: 14px; box-shadow: none; }
+  .dark body.bagian-layout .bagian-documents-page .mob-card { background: #1e293b; border-color: #475569; }
+  .dark body.bagian-layout .bagian-documents-page :is(.mob-card__agenda, .mob-card__nilai, .mob-card__penerima) { color: #e2e8f0; }
+  .dark body.bagian-layout .bagian-documents-page :is(.mob-card__spp, .mob-card__kaki) { color: #cbd5e1; }
+  .dark body.bagian-layout .bagian-documents-page .mob-card__detail { color: #7dd3fc; }
+  body.bagian-layout .bagian-documents-page .mob-card__judul { gap: 4px; margin-bottom: 8px; }
+  body.bagian-layout .bagian-documents-page .mob-card__spp { font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .bagian-pagination-controls > .bagian-control span { display: none; }
+  .bagian-pagination-controls > .bagian-control { min-width: 44px; font-size: 20px; }
+}
