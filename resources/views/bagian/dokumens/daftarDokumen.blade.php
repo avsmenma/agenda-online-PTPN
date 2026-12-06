@@ -1,4 +1,10 @@
 @extends('layouts/app')
+@push('styles')
+  <link rel="stylesheet" href="{{ \App\Support\Asset::versioned('css/bagian-documents.css') }}">
+@endpush
+@push('scripts')
+  <script src="{{ \App\Support\Asset::versioned('js/bagian-documents.js') }}" defer></script>
+@endpush
 @section('content')
 
   <style>
@@ -689,7 +695,7 @@
     }
     #bagianDaftarTable.mode-cards-active .mob-cards {
       display: grid !important;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)) !important;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)) !important;
       gap: 12px !important;
       margin-bottom: 16px;
     }
@@ -1676,7 +1682,7 @@
     }
   </style>
 
-  <div class="container-fluid py-4">
+  <div class="container-fluid py-4 bagian-documents-page">
     {{-- Kartu Informasi (partial bersama _infoCards — gaya kartu keuangan) --}}
     @php
       $status = request('status');
@@ -1776,6 +1782,26 @@
     </button>
     <div class="filter-scrim" data-filter-scrim hidden></div>
 
+    @php
+      $activeFilterCount = collect(['tahun', 'bulan', 'status', 'vendor', 'sub_kriteria'])
+          ->filter(fn ($key) => request()->filled($key))->count();
+    @endphp
+    <div class="bagian-mobile-tools">
+      <form action="{{ route('bagian.documents.index') }}#bagianDaftarTable" method="GET" class="bagian-mobile-search" role="search">
+        @foreach(['tahun', 'bulan', 'status', 'vendor', 'sub_kriteria'] as $filterKey)
+          @if(request()->filled($filterKey))
+            <input type="hidden" name="{{ $filterKey }}" value="{{ request($filterKey) }}">
+          @endif
+        @endforeach
+        <input type="search" name="search" aria-label="Cari dokumen" placeholder="Cari agenda, SPP, atau uraian" value="{{ request('search') }}">
+        <button type="submit" aria-label="Cari dokumen"><i class="fa-solid fa-search" aria-hidden="true"></i></button>
+      </form>
+      <button type="button" class="bagian-control" data-filter-toggle aria-expanded="false">
+        <i class="fa-solid fa-sliders" aria-hidden="true"></i> Filter
+        @if($activeFilterCount) ({{ $activeFilterCount }}) @endif
+      </button>
+    </div>
+
     <!-- Search & Filter -->
     {{-- Di ponsel blok ini BERUBAH JADI POPUP lewat CSS (position: fixed), bukan
          disalin: dua form dengan nama field sama akan saling bertabrakan saat
@@ -1788,14 +1814,14 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <form action="{{ route('bagian.documents.index') }}" method="GET" class="search-filter-form">
+      <form action="{{ route('bagian.documents.index') }}#bagianDaftarTable" method="GET" class="search-filter-form">
         <div class="search-input-group">
           <div class="input-group">
             <span class="input-group-text">
               <i class="fa-solid fa-search text-muted"></i>
             </span>
             <input type="text" name="search" class="form-control" placeholder="Cari nomor agenda, SPP, atau uraian..."
-              value="{{ request('search') }}">
+              value="{{ request('search') }}" aria-label="Cari nomor agenda, SPP, atau uraian">
           </div>
         </div>
 
@@ -2038,12 +2064,26 @@
       })();
     </script>
 
+    @if($isFiltered)
+      <div class="bagian-filter-summary">
+        <span>{{ number_format($dokumens->total(), 0, ',', '.') }} dokumen sesuai filter aktif</span>
+        <a href="{{ route('bagian.documents.index') }}#bagianDaftarTable">Reset filter</a>
+      </div>
+    @endif
     <!-- Document Table -->
-    <div class="table-container" id="bagianDaftarTable">
+    <div class="table-container" id="bagianDaftarTable" tabindex="-1" aria-label="Daftar dokumen">
       @if($dokumens->count() > 0)
         <!-- Per-page dropdown at the top + View Switcher -->
         <div class="bagian-table-top-toolbar">
-          @include('partials.pagination-perpage-top', ['paginator' => $dokumens])
+          <div class="bagian-page-size">
+            <label for="bagianPageSize">Dokumen per halaman</label>
+            <select id="bagianPageSize" class="bagian-control" onchange="changePerPage(this.value)">
+              @foreach([10, 25, 50, 100] as $size)
+                <option value="{{ $size }}" @selected($dokumens->perPage() === $size)>{{ $size }}</option>
+              @endforeach
+              <option value="all" @selected($dokumens->perPage() === 999999)>Semua</option>
+            </select>
+          </div>
           <div class="bagian-view-switcher" role="group" aria-label="Mode Tampilan Dokumen">
             <button type="button" class="btn-view-mode active" data-view="table" title="Tampilan Tabel">
               <i class="fa-solid fa-table-list"></i> <span class="view-mode-label">Tabel</span>
@@ -2108,8 +2148,10 @@
                                 <span class="text-muted">-</span>
                               @endif
                             @elseif($col == 'uraian_spp')
-                              <span
-                                style="display: block; white-space: normal; word-wrap: break-word; line-height: 1.5; max-width: 300px;">{{ $doc->uraian_spp ?? '-' }}</span>
+                              <details class="bagian-description">
+                                <summary><span>{{ $doc->uraian_spp ?? '-' }}</span><span class="bagian-description-hint">Uraian lengkap</span></summary>
+                                <p>{{ $doc->uraian_spp ?? '-' }}</p>
+                              </details>
                             @elseif($col == 'tanggal_spp')
                               {{ $doc->tanggal_spp ? $doc->tanggal_spp->format('d-m-Y') : '-' }}
                             @elseif($col == 'kebun')
@@ -2306,30 +2348,15 @@
              tabel yang butuh gulir horizontal 1943px. --}}
         @include('bagian.partials._kartuDokumenMobile')
 
-        <!-- Pagination -->
-        <div class="pagination-container">
-          <div class="per-page-select">
-            <label>Baris per halaman:</label>
-            <select onchange="changePerPage(this.value)">
-              <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10</option>
-              <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25</option>
-              <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50</option>
-              <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100</option>
-              <option value="all" {{ request('per_page') == 'all' ? 'selected' : '' }}>Semua</option>
-            </select>
-            <span class="text-muted">
-              Menampilkan {{ $dokumens->firstItem() }} - {{ $dokumens->lastItem() }} dari {{ $dokumens->total() }} hasil
-            </span>
-          </div>
-          <div>
-            {{ $dokumens->appends(request()->query())->links('pagination::bootstrap-5') }}
-          </div>
-        </div>
+        @include('bagian.partials._pagination', ['paginator' => $dokumens])
       @else
         <div class="empty-state">
           <i class="fa-solid fa-folder-open"></i>
-          <h4>Belum ada dokumen</h4>
-          <p>Belum ada dokumen untuk Bagian ini di keuangan.</p>
+          <h4>{{ $isFiltered ? 'Tidak ada dokumen yang cocok' : 'Belum ada dokumen' }}</h4>
+          <p>{{ $isFiltered ? 'Coba kata pencarian lain atau reset filter untuk melihat seluruh dokumen.' : 'Belum ada dokumen untuk Bagian ini di keuangan.' }}</p>
+          @if($isFiltered)
+            <a class="bagian-control" href="{{ route('bagian.documents.index') }}#bagianDaftarTable">Reset filter</a>
+          @endif
         </div>
       @endif
     </div>
@@ -2381,6 +2408,9 @@
         });
 
         applyViewMode(getEffectiveMode());
+        window.matchMedia('(max-width: 768px)').addEventListener('change', function () {
+          applyViewMode(getEffectiveMode());
+        });
       })();
     </script>
 
@@ -3388,6 +3418,7 @@
       const url = new URL(window.location.href);
       url.searchParams.set('per_page', value);
       url.searchParams.delete('page');
+      url.hash = 'bagianDaftarTable';
       window.location.href = url.toString();
     }
 
