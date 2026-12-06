@@ -419,13 +419,19 @@ class MobileBagianTest extends TestCase
         $html = $this->actingAs($this->userBagian())
             ->get('/bagian/documents')
             ->assertOk()
-            ->assertSeeInOrder(['.mob-cards { display: none; }', 'class="mob-card"'], false)
             ->getContent();
+
+        // CSS formatting and additional declarations must not change this ordering check.
+        preg_match('/\.mob-cards\s*\{\s*display:\s*none;/', $html, $cssMatch, PREG_OFFSET_CAPTURE);
+        $this->assertNotEmpty($cssMatch, 'CSS hiding the mobile cards must be present.');
+        $markupPosition = strpos($html, 'class="mob-card"');
+        $this->assertNotFalse($markupPosition);
+        $this->assertLessThan($markupPosition, $cssMatch[0][1]);
 
         // Blok <style> milik kartu WAJIB ditutup sebelum markup kartu dimulai.
         // Kalau tidak, browser menelan seluruh markup kartu ke dalam <style> dan
         // halaman ponsel tampil KOSONG.
-        $posisiStyle  = strpos($html, '.mob-cards { display: none; }');
+        $posisiStyle  = $cssMatch[0][1];
         $posisiMarkup = strpos($html, 'class="mob-card"');
         $this->assertNotFalse($posisiStyle, 'Blok <style> kartu tidak ditemukan.');
         $this->assertNotFalse($posisiMarkup, 'Markup kartu tidak ditemukan.');
