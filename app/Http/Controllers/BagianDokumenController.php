@@ -147,14 +147,22 @@ class BagianDokumenController extends Controller
             || $request->filled('vendor')
             || $request->filled('sub_kriteria');
 
-        $perPage = $request->get('per_page', session('bagian_per_page', 10));
-        if ($perPage === 'all') {
-            $perPage = 999999;
-        } else {
-            $perPage = in_array($perPage, [10, 25, 50, 100]) ? (int) $perPage : 10;
+        $pageSize = $request->get('per_page', session('bagian_per_page', 25));
+        // Preserve the existing "Semua" preference, including older sessions.
+        $pageSize = is_scalar($pageSize) ? (string) $pageSize : '25';
+        if ($pageSize === '999999') {
+            $pageSize = 'all';
         }
-        session(['bagian_per_page' => $perPage]);
-        $dokumens = $query->paginate($perPage)->appends($request->query());
+        if (!in_array($pageSize, ['10', '25', '50', '100', 'all'], true)) {
+            $pageSize = '25';
+        }
+        session(['bagian_per_page' => $pageSize]);
+        $perPage = $pageSize === 'all' ? 999999 : (int) $pageSize;
+        $page = max(1, (int) filter_var($request->input('page', 1), FILTER_VALIDATE_INT));
+        $dokumens = $query->paginate($perPage, ['*'], 'page', $page)->appends($request->query());
+        if ($page > $dokumens->lastPage()) {
+            return redirect()->to($dokumens->url($dokumens->lastPage()) . '#bagianDaftarTable');
+        }
 
         // Available columns for customization
         // Bagian view-only: HANYA 12 kolom yang boleh dilihat (keputusan pemilik).
