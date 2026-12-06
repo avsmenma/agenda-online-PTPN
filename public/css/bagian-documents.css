@@ -2,6 +2,9 @@
 body.bagian-layout .bagian-documents-page { padding-bottom: 8px !important; }
 body.bagian-layout footer { margin-top: 8px; padding: 12px 16px 20px; font-size: 12px; }
 body.bagian-layout .content { min-height: calc(100dvh - 140px); }
+body.bagian-layout .modal { z-index: 1400; }
+body.bagian-layout .modal-backdrop { z-index: 1390; }
+body.bagian-layout .floating-total-wrap { display: none; }
 .bagian-documents-page { --bagian-border: #dbe3ed; --bagian-text: #334155; --bagian-surface: #fff; }
 .dark .bagian-documents-page { --bagian-border: #475569; --bagian-text: #e2e8f0; --bagian-surface: #1e293b; }
 #bagianDaftarTable { scroll-margin-top: 100px; }
@@ -23,6 +26,7 @@ a.bagian-control:hover, button.bagian-control:hover { background: #edf3fa; color
 .dark a.bagian-control:hover, .dark button.bagian-control:hover { background: #334155; color: #fff; }
 .bagian-control[aria-disabled="true"] { opacity: .45; cursor: default; }
 .bagian-documents-page :is(a, button, input, select, summary):focus-visible { outline: 3px solid #3295d3; outline-offset: 3px; }
+.bagian-documents-page :is(a, button, input, select, summary) { scroll-margin-top: 90px; }
 .bagian-page-size { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--bagian-text); }
 .bagian-pagination { border-top: 1px solid var(--bagian-border); padding: 16px 0 0; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--bagian-text); font-size: 13px; }
 .bagian-pagination-summary { margin: 0; font-variant-numeric: tabular-nums; }
