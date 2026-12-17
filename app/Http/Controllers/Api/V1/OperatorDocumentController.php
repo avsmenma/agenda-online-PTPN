@@ -240,9 +240,9 @@ final class OperatorDocumentController extends Controller
         $paginator = $query->paginate($perPage);
 
         $bagianMap = HandlerOptions::bagianMap();
-        $rows = DocumentRowCache::ingatBanyak(
-            'desktop_op_v1',
+        $rows = DocumentRowCache::petakan(
             $paginator->getCollection(),
+            'desktop_op_v1',
             static fn (Dokumen $d): array => OperatorDocumentRow::fromDokumen(
                 $d,
                 HandlerOptions::forDokumen($d->bagian, $bagianMap, 'operator', DocumentRow::handlerTampilanMentah($d)),
