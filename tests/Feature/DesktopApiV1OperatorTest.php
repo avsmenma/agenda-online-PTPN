@@ -148,6 +148,13 @@ final class DesktopApiV1OperatorTest extends TestCase
             ])
             ->assertOk();
 
+        // Paginated index & search returns created document
+        $this->withToken($token)
+            ->getJson('/api/v1/operator/documents?search=PT+Maju+Jaya')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $docId);
+
         // Reject javascript: XSS link
         $this->withToken($token)
             ->patchJson("/api/v1/operator/documents/{$docId}", [
