@@ -249,6 +249,52 @@ final class DesktopApiV1OperatorTest extends TestCase
             ->getJson('/api/v1/operator/documents/active-ids')
             ->assertOk()
             ->assertJsonPath('total', 2);
+
+        // Dashboard returns monthly breakdown per bagian and no longer includes recent_documents
+        Dokumen::create([
+            'nomor_agenda' => '7003_2026',
+            'bulan' => 'Januari',
+            'tahun' => 2026,
+            'bagian' => 'DPM',
+            'nilai_rupiah' => 1500000,
+            'status' => 'draft',
+            'created_by' => 'operator',
+            'current_handler' => 'operator',
+        ]);
+        Dokumen::create([
+            'nomor_agenda' => '7004_2026',
+            'bulan' => 'Januari',
+            'tahun' => 2026,
+            'bagian' => 'SKH',
+            'nilai_rupiah' => 2500000,
+            'status' => 'draft',
+            'created_by' => 'operator',
+            'current_handler' => 'operator',
+        ]);
+        Dokumen::create([
+            'nomor_agenda' => '7005_2026',
+            'bulan' => 'Januari',
+            'tahun' => 2026,
+            'bagian' => 'SKH',
+            'nilai_rupiah' => 1000000,
+            'status' => 'draft',
+            'created_by' => 'operator',
+            'current_handler' => 'operator',
+        ]);
+
+        $dashRes = $this->withToken($token)
+            ->getJson('/api/v1/operator/dashboard?year=2026')
+            ->assertOk()
+            ->assertJsonPath('year', 2026)
+            ->assertJsonPath('monthly.0.bulan', 'Januari')
+            ->assertJsonPath('monthly.0.jumlah', 3)
+            ->assertJsonPath('monthly.0.by_bagian.0.bagian', 'SKH')
+            ->assertJsonPath('monthly.0.by_bagian.0.jumlah', 2)
+            ->assertJsonPath('monthly.0.by_bagian.1.bagian', 'DPM')
+            ->assertJsonPath('monthly.0.by_bagian.1.jumlah', 1)
+            ->assertJsonMissingPath('recent_documents');
+
+        $this->assertCount(12, $dashRes->json('monthly'));
     }
 
     public function test_profile_requires_password_for_email_change(): void
