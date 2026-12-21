@@ -235,6 +235,20 @@ final class DesktopApiV1OperatorTest extends TestCase
             ->getJson('/api/v1/operator/export-data')
             ->assertOk()
             ->assertJsonPath('total_rows', 2);
+
+        // Sync batch & active-ids endpoints for Local-First SQLite engine
+        $syncRes = $this->withToken($token)
+            ->getJson('/api/v1/operator/documents/sync?cursor_id=0&limit=50')
+            ->assertOk()
+            ->assertJsonPath('count', 2)
+            ->assertJsonPath('has_more', false);
+
+        $this->assertNotEmpty($syncRes->json('server_time'));
+
+        $this->withToken($token)
+            ->getJson('/api/v1/operator/documents/active-ids')
+            ->assertOk()
+            ->assertJsonPath('total', 2);
     }
 
     public function test_profile_requires_password_for_email_change(): void
