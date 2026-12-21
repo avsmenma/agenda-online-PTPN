@@ -264,6 +264,93 @@ final class OperatorDocumentController extends Controller
         ]);
     }
 
+    /**
+     * Lightweight batch/delta sync endpoint for Rust SQLite Local-First engine.
+     * - Initial sync: ?cursor_id=0&limit=500 (streams in cursor order id ASC, low RAM on 1 GB VPS)
+     * - Delta sync:   ?since=2026-12-21T16:00:00Z&cursor_id=0&limit=500
+     */
+    public function sync(Request $request): JsonResponse
+    {
+        $limit = max(50, min(500, (int) $request->integer('limit', 400)));
+        $cursorId = max(0, (int) $request->integer('cursor_id', 0));
+        $sinceRaw = trim((string) $request->input('since', ''));
+        $serverTime = now()->toIso8601String();
+
+        $query = $this->baseOperatorQuery()
+            ->with(['dokumenPos', 'dibayarKepadas', 'roleStatuses', 'roleData']);
+
+        if ($sinceRaw !== '') {
+            try {
+                // 5-second safety overlap to never miss concurrent updates within same second
+                $since = Carbon::parse($sinceRaw)->subSeconds(5);
+                $query->where('updated_at', '>=', $since);
+            } catch (\Throwable) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Format parameter since tidak valid.',
+                ], 422);
+            }
+        }
+
+        $totalMatching = $cursorId === 0 ? (clone $query)->count() : null;
+
+        if ($cursorId > 0) {
+            $query->where('id', '>', $cursorId);
+        }
+
+        $docs = $query->orderBy('id', 'asc')->limit($limit + 1)->get();
+        $hasMore = $docs->count() > $limit;
+        if ($hasMore) {
+            $docs = $docs->slice(0, $limit)->values();
+        }
+
+        $bagianMap = HandlerOptions::bagianMap();
+        $rows = DocumentRowCache::petakan(
+            $docs,
+            'desktop_op_v1',
+            static fn (Dokumen $d): array => array_merge(
+                OperatorDocumentRow::fromDokumen(
+                    $d,
+                    HandlerOptions::forDokumen($d->bagian, $bagianMap, 'operator', DocumentRow::handlerTampilanMentah($d)),
+                    'operator'
+                ),
+                ['updated_at' => $d->updated_at?->toIso8601String()]
+            )
+        );
+
+        $lastDoc = $docs->last();
+
+        return response()->json([
+            'success' => true,
+            'rows' => $rows,
+            'count' => count($rows),
+            'total_matching' => $totalMatching,
+            'next_cursor' => $hasMore && $lastDoc ? (int) $lastDoc->id : null,
+            'has_more' => $hasMore,
+            'server_time' => $serverTime,
+        ]);
+    }
+
+    /**
+     * Lightweight list of all active Operator document IDs for local SQLite delete reconciliation.
+     */
+    public function activeIds(): JsonResponse
+    {
+        $ids = $this->baseOperatorQuery()
+            ->orderBy('id', 'asc')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        return response()->json([
+            'success' => true,
+            'ids' => $ids,
+            'total' => count($ids),
+            'server_time' => now()->toIso8601String(),
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $manualAgenda = trim((string) $request->input('nomor_agenda', ''));
