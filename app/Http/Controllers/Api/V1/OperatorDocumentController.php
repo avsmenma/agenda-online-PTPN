@@ -305,18 +305,17 @@ final class OperatorDocumentController extends Controller
         }
 
         $bagianMap = HandlerOptions::bagianMap();
-        $rows = DocumentRowCache::petakan(
-            $docs,
-            'desktop_op_v1',
-            static fn (Dokumen $d): array => array_merge(
-                OperatorDocumentRow::fromDokumen(
-                    $d,
-                    HandlerOptions::forDokumen($d->bagian, $bagianMap, 'operator', DocumentRow::handlerTampilanMentah($d)),
-                    'operator'
-                ),
-                ['updated_at' => $d->updated_at?->toIso8601String()]
-            )
-        );
+        // Bypass server-side database DocumentRowCache during bulk desktop sync:
+        // desktop clients persist rows in local SQLite, so writing 10k rows into
+        // MySQL's cache table is redundant and slows initial sync significantly.
+        $rows = $docs->map(static fn (Dokumen $d): array => array_merge(
+            OperatorDocumentRow::fromDokumen(
+                $d,
+                HandlerOptions::forDokumen($d->bagian, $bagianMap, 'operator', DocumentRow::handlerTampilanMentah($d)),
+                'operator'
+            ),
+            ['updated_at' => $d->updated_at?->toIso8601String()]
+        ))->values()->all();
 
         $lastDoc = $docs->last();
 
