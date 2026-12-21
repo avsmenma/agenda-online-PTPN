@@ -63,6 +63,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
             // Static document routes BEFORE dynamic {dokumen} routes
             Route::get('/documents', [OperatorDocumentController::class, 'index'])->name('documents.index');
+            Route::get('/documents/sync', [OperatorDocumentController::class, 'sync'])->name('documents.sync');
+            Route::get('/documents/active-ids', [OperatorDocumentController::class, 'activeIds'])->name('documents.active-ids');
             Route::post('/documents', [OperatorDocumentController::class, 'store'])->name('documents.store');
             Route::post('/documents/bulk-send', [OperatorDocumentController::class, 'bulkSendToVerifikasi'])->name('documents.bulk-send');
 
