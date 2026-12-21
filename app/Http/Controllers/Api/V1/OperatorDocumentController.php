@@ -204,21 +204,101 @@ final class OperatorDocumentController extends Controller
             ->where('bulan', self::BULAN_INDONESIA[(int) date('n')])
             ->count();
 
-        $recent = (clone $base)
-            ->with(['dokumenPos', 'dibayarKepadas', 'roleStatuses', 'roleData'])
-            ->orderByDesc('updated_at')
-            ->limit(10)
+        $year = $request->filled('year') && is_numeric($request->input('year'))
+            ? (int) $request->input('year')
+            : (int) date('Y');
+
+        $availableYears = (clone $base)
+            ->whereNotNull('tahun')
+            ->distinct()
+            ->orderByDesc('tahun')
+            ->pluck('tahun')
+            ->filter(static fn ($y): bool => is_numeric($y) && (int) $y > 2000)
+            ->map(static fn ($y): int => (int) $y)
+            ->values()
+            ->all();
+
+        $monthlyBagianRaw = (clone $base)
+            ->where('tahun', $year)
+            ->select(
+                'bulan',
+                'bagian',
+                DB::raw('COUNT(*) as jumlah'),
+                DB::raw('COALESCE(SUM(nilai_rupiah), 0) as nilai')
+            )
+            ->groupBy('bulan', 'bagian')
             ->get();
 
-        $bagianMap = HandlerOptions::bagianMap();
-        $recentRows = $recent->map(static fn (Dokumen $d): array => OperatorDocumentRow::fromDokumen(
-            $d,
-            HandlerOptions::forDokumen($d->bagian, $bagianMap, 'operator', DocumentRow::handlerTampilanMentah($d)),
-            'operator'
-        ))->values()->all();
+        // Group counts & nilai per canonical Indonesian month + per bagian
+        $monthBuckets = [];
+        foreach (self::BULAN_INDONESIA as $num => $label) {
+            $monthBuckets[$num] = [
+                'bulan' => $label,
+                'short' => mb_substr($label, 0, 3),
+                'jumlah' => 0,
+                'nilai' => 0.0,
+                'bagian_map' => [],
+            ];
+        }
+
+        $monthLookup = [];
+        foreach (self::BULAN_INDONESIA as $num => $label) {
+            $monthLookup[strtolower($label)] = $num;
+        }
+        $monthLookup['may'] = 5;
+        $monthLookup['july'] = 7;
+        $monthLookup['august'] = 8;
+        $monthLookup['october'] = 10;
+        $monthLookup['december'] = 12;
+
+        foreach ($monthlyBagianRaw as $row) {
+            $bulanKey = strtolower(trim((string) ($row->bulan ?? '')));
+            if (!isset($monthLookup[$bulanKey])) {
+                continue;
+            }
+            $mNum = $monthLookup[$bulanKey];
+            $count = (int) $row->jumlah;
+            $nilai = (float) $row->nilai;
+            $bagianLabel = trim((string) ($row->bagian ?? ''));
+            if ($bagianLabel === '') {
+                $bagianLabel = 'Tanpa Bagian';
+            }
+
+            $monthBuckets[$mNum]['jumlah'] += $count;
+            $monthBuckets[$mNum]['nilai'] += $nilai;
+
+            if (!isset($monthBuckets[$mNum]['bagian_map'][$bagianLabel])) {
+                $monthBuckets[$mNum]['bagian_map'][$bagianLabel] = ['jumlah' => 0, 'nilai' => 0.0];
+            }
+            $monthBuckets[$mNum]['bagian_map'][$bagianLabel]['jumlah'] += $count;
+            $monthBuckets[$mNum]['bagian_map'][$bagianLabel]['nilai'] += $nilai;
+        }
+
+        $monthly = [];
+        foreach ($monthBuckets as $bucket) {
+            $byBagian = [];
+            foreach ($bucket['bagian_map'] as $bagianName => $agg) {
+                $byBagian[] = [
+                    'bagian' => $bagianName,
+                    'jumlah' => $agg['jumlah'],
+                    'nilai' => $agg['nilai'],
+                ];
+            }
+            usort($byBagian, static fn (array $a, array $b): int => $b['jumlah'] <=> $a['jumlah']);
+
+            $monthly[] = [
+                'bulan' => $bucket['bulan'],
+                'short' => $bucket['short'],
+                'jumlah' => $bucket['jumlah'],
+                'nilai' => $bucket['nilai'],
+                'by_bagian' => $byBagian,
+            ];
+        }
 
         return response()->json([
             'success' => true,
+            'year' => $year,
+            'available_years' => $availableYears,
             'kpi' => [
                 'total' => $total,
                 'belum_dikirim' => $belumDikirim,
@@ -229,7 +309,7 @@ final class OperatorDocumentController extends Controller
                 'bulan_ini' => $bulanIni,
                 'total_nilai_rupiah' => $totalNilai,
             ],
-            'recent_documents' => $recentRows,
+            'monthly' => $monthly,
         ]);
     }
 
